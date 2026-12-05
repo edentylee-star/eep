@@ -264,17 +264,15 @@
 
   <header>
     <div>
-      <h1>Anatomy Image Occlusion</h1>
-      <p>Blank out selected labels, build separate active recall cards per diagram, and filter by body region.</p>
+      <h1>Anatomy Image Questions</h1>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-      <button class="secondary" onclick="loadSampleDiagram()">Load Sample</button>
       <button onclick="openNewDiagramEditor()">+ Upload Image</button>
     </div>
   </header>
 
   <div class="top-bar">
-    <button id="tab-study" class="active-tab" onclick="switchTab('study')">Study Mode (<span id="queue-count">0</span>)</button>
+    <button id="tab-study" class="active-tab" onclick="switchTab('study')">Study(<span id="queue-count">0</span>)</button>
     <button id="tab-create" class="secondary" onclick="switchTab('create')">Upload &amp; Edit Cards</button>
     <button id="tab-library" class="secondary" onclick="switchTab('library')">Saved Diagrams (<span id="deck-count">0</span>)</button>
   </div>
