@@ -194,6 +194,7 @@
     border-bottom: 1px solid #eef3f7;
     font-size: 14px;
     cursor: pointer;
+    gap: 8px;
   }
   .list-row:last-child { border-bottom: none; }
   .list-row.active { background: #eef8fe; }
@@ -213,6 +214,18 @@
     font-size: 12px;
     font-weight: bold;
     margin-bottom: 6px;
+    margin-right: 4px;
+  }
+  .tag-region {
+    display: inline-block;
+    background: #B4E3F8;
+    color: #2c3e50;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 6px;
+    margin-right: 4px;
   }
   .answer-box {
     display: none;
@@ -227,6 +240,24 @@
     white-space: pre-line;
   }
   .answer-box.visible { display: block; }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    background: #ffffff;
+    border: 2px solid #D4E6F1;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+  }
+  .filter-bar select {
+    width: auto;
+    min-width: 190px;
+    margin-bottom: 0;
+    padding: 7px 10px;
+  }
 </style>
 </head>
 <body>
@@ -234,25 +265,41 @@
   <header>
     <div>
       <h1>Anatomy Image Occlusion</h1>
-      <p>Blank out selected labels while keeping landmarks visible, and test vessel courses &amp; relations.</p>
+      <p>Blank out selected labels, build separate active recall cards per diagram, and filter by body region.</p>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
       <button class="secondary" onclick="loadSampleDiagram()">Load Sample</button>
-      <button onclick="switchTab('create')">+ Upload Image</button>
+      <button onclick="openNewDiagramEditor()">+ Upload Image</button>
     </div>
   </header>
 
   <div class="top-bar">
-    <button id="tab-study" class="active-tab" onclick="switchTab('study')">Study Mode</button>
-    <button id="tab-create" class="secondary" onclick="switchTab('create')">Upload &amp; Mask Labels</button>
+    <button id="tab-study" class="active-tab" onclick="switchTab('study')">Study Mode (<span id="queue-count">0</span>)</button>
+    <button id="tab-create" class="secondary" onclick="switchTab('create')">Upload &amp; Edit Cards</button>
     <button id="tab-library" class="secondary" onclick="switchTab('library')">Saved Diagrams (<span id="deck-count">0</span>)</button>
   </div>
 
   <!-- STUDY MODE -->
   <div id="view-study" class="box">
+    <div class="filter-bar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <label for="study-region-filter" style="margin:0;">Body Region:</label>
+        <select id="study-region-filter" onchange="rebuildStudyQueue()">
+          <option value="ALL">All Body Regions</option>
+        </select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <label for="study-diagram-filter" style="margin:0;">Diagram:</label>
+        <select id="study-diagram-filter" onchange="rebuildStudyQueue()">
+          <option value="ALL">All Diagrams in Region</option>
+        </select>
+      </div>
+      <span id="study-card-counter" style="margin-left:auto;font-size:13px;font-weight:bold;color:#2980b9;">Card 0 of 0</span>
+    </div>
+
     <div id="study-empty" style="text-align:center;padding:30px;display:none;">
-      <p>No anatomy diagrams loaded yet. Upload an image or load the sample diagram.</p>
-      <button onclick="switchTab('create')">Upload Image</button>
+      <p>No active recall cards match the current body region filter.</p>
+      <button onclick="openNewDiagramEditor()">Upload Image</button>
       <button class="secondary" onclick="loadSampleDiagram()">Load Sample</button>
     </div>
 
@@ -260,10 +307,10 @@
       <div class="top-bar" style="justify-content:space-between;border-bottom:1px solid #D4E6F1;padding-bottom:12px;">
         <div>
           <strong id="study-title">Diagram Title</strong>
-          <span id="study-card-counter" style="margin-left:10px;font-size:13px;color:#5d6d7e;">Card 1 of 1</span>
+          <span class="tag-region" id="study-card-region" style="margin-left:8px;margin-bottom:0;">Region</span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="secondary sm" onclick="generateNewOcclusionRound()">Shuffle Masked Labels</button>
+          <button class="secondary sm" onclick="editCurrentDiagram()">Edit Diagram &amp; Questions</button>
           <button class="secondary sm" onclick="revealAllMasks()">Reveal Labels</button>
           <button class="sm" onclick="nextStudyCard()">Next Card &rarr;</button>
         </div>
@@ -272,7 +319,7 @@
       <div class="two-col">
         <div>
           <p style="font-size:13px;color:#5d6d7e;margin-top:0;">
-            Pink boxes hide structures (click any box to peek). Unmasked labels stay visible as landmarks.
+            Pink boxes hide structures for this specific card (click any box to peek). Unmasked labels stay visible as landmarks.
           </p>
           <div class="image-area">
             <div class="image-wrapper" id="study-wrapper">
@@ -305,7 +352,7 @@
     </div>
   </div>
 
-  <!-- CREATE / MASK MODE -->
+  <!-- CREATE / EDIT DIAGRAM & MULTIPLE SEPARATE QUESTIONS -->
   <div id="view-create" class="box" style="display:none;">
     <div class="two-col">
       <div>
@@ -327,12 +374,31 @@
       </div>
 
       <div>
-        <label for="diagram-title">Diagram Title</label>
-        <input type="text" id="diagram-title" placeholder="e.g., External Carotid Artery Branches">
+        <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:10px;">
+          <div>
+            <label for="diagram-title">Diagram Title</label>
+            <input type="text" id="diagram-title" placeholder="e.g., External Carotid Branches">
+          </div>
+          <div>
+            <label for="diagram-region">Default Body Region</label>
+            <input type="text" id="diagram-region" list="region-suggestions" placeholder="e.g., Head & Neck">
+          </div>
+        </div>
+
+        <datalist id="region-suggestions">
+          <option value="Head & Neck">
+          <option value="Neuroanatomy">
+          <option value="Thorax">
+          <option value="Abdomen">
+          <option value="Pelvis & Perineum">
+          <option value="Upper Limb">
+          <option value="Lower Limb">
+          <option value="Back & Vertebral Column">
+        </datalist>
 
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-          <label style="margin:0;">Masked Labels (<span id="box-count">0</span>)</label>
-          <button class="secondary sm" onclick="clearAllBoxes()">Clear All</button>
+          <label style="margin:0;">1. Masked Labels on Image (<span id="box-count">0</span>)</label>
+          <button class="secondary sm" onclick="clearAllBoxes()">Clear Boxes</button>
         </div>
 
         <div class="list-box" id="editor-box-list">
@@ -340,52 +406,81 @@
         </div>
 
         <div id="selected-box-editor" style="display:none;background:#ffffff;padding:12px;border:2px solid #F7B5DA;border-radius:6px;margin-bottom:12px;">
-          <label for="box-label-input">Structure Name</label>
+          <label for="box-label-input">Structure Name for Selected Box</label>
           <input type="text" id="box-label-input" placeholder="e.g., Vertebral artery" oninput="updateSelectedBoxLabel()">
           <label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
             <input type="checkbox" id="box-always-hide" onchange="updateSelectedBoxLabel()">
-            Always blank out this label
+            Always blank out this label in auto-generated label cards
           </label>
         </div>
 
         <hr style="border:none;border-top:1px solid #D4E6F1;margin:14px 0;">
 
-        <label>Add Course / Relations Question (Optional)</label>
-        <select id="custom-q-type">
-          <option value="Full Course (Artery / Vein)">Full Course of Artery / Vein</option>
-          <option value="Anatomical Relations">Anatomical Relations</option>
-          <option value="Foramina & Passages">Where Structure Passes Through</option>
-          <option value="Branches & Tributaries">Branches / Tributaries</option>
-        </select>
-        <select id="custom-q-linked-box">
-          <option value="ALL">Blank out random subset of labels</option>
-        </select>
-        <input type="text" id="custom-q-prompt" placeholder="Question (e.g., Outline the full course of the vertebral artery)">
-        <textarea id="custom-q-answer" rows="3" placeholder="Model answer (course, relations, openings traversed)..."></textarea>
-        <button class="secondary sm" style="margin-bottom:12px;" onclick="addCustomRelationQuestion()">+ Add Question</button>
+        <label>2. Add Separate Active Recall Question Cards (<span id="custom-q-count">0</span>)</label>
+        <p style="font-size:12px;color:#5d6d7e;margin:0 0 8px 0;">
+          Each question added below becomes its own separate active recall card using this diagram.
+        </p>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div>
+            <label for="custom-q-type" style="font-size:12px;">Question Focus</label>
+            <select id="custom-q-type">
+              <option value="Full Course (Artery / Vein)">Full Course of Artery / Vein</option>
+              <option value="Anatomical Relations">Anatomical Relations</option>
+              <option value="Foramina & Passages">Where Structure Passes Through</option>
+              <option value="Branches & Tributaries">Branches / Tributaries</option>
+              <option value="Selective Structure Recall">Selective Structure Recall</option>
+            </select>
+          </div>
+          <div>
+            <label for="custom-q-region" style="font-size:12px;">Body Part Tag (Question)</label>
+            <input type="text" id="custom-q-region" list="region-suggestions" placeholder="Inherits diagram region">
+          </div>
+        </div>
+
+        <label style="font-size:12px;">Which labels should be blanked out for THIS question?</label>
+        <div id="custom-q-mask-selector" style="background:#fff;border:2px solid #D4E6F1;border-radius:6px;padding:8px 10px;margin-bottom:10px;max-height:110px;overflow-y:auto;font-size:13px;">
+          <span style="color:#5d6d7e;">Draw boxes on the image first to choose specific labels to mask for this question.</span>
+        </div>
+
+        <input type="text" id="custom-q-prompt" placeholder="Question prompt (e.g., Outline the full 4-part course of the vertebral artery)">
+        <textarea id="custom-q-answer" rows="3" placeholder="Model answer (origin, course, relations, openings traversed)..."></textarea>
+        <button class="secondary sm" style="margin-bottom:12px;" onclick="addCustomRelationQuestion()">+ Add Separate Active Recall Card</button>
 
         <div id="custom-q-list" style="margin-bottom:12px;"></div>
 
-        <button style="width:100%;" onclick="saveDiagramAndStudy()">Save &amp; Start Studying</button>
+        <label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin-bottom:12px;font-size:13px;cursor:pointer;">
+          <input type="checkbox" id="include-auto-label-cards" checked>
+          Also generate automatic partial-label occlusion cards from the boxes above
+        </label>
+
+        <button style="width:100%;" onclick="saveDiagramAndStudy()">Save Diagram &amp; Start Studying</button>
       </div>
     </div>
   </div>
 
   <!-- SAVED DIAGRAMS -->
   <div id="view-library" class="box" style="display:none;">
+    <div class="filter-bar">
+      <label for="library-region-filter" style="margin:0;">Filter by Body Region:</label>
+      <select id="library-region-filter" onchange="renderLibrary()">
+        <option value="ALL">All Body Regions</option>
+      </select>
+    </div>
     <div id="library-list"></div>
   </div>
 
 <script>
 let diagrams = [];
-let currentDiagram = null;
 let studyCards = [];
 let currentCardIdx = 0;
 
+// Editor state
+let editingDiagramId = null;
 let editorImageData = "";
 let editorBoxes = [];
 let selectedBoxId = null;
-let editorCustomQuestions = [];
+let editorCustomQuestions = []; // { id, type, region, prompt, answer, maskedBoxIds }
 let isDrawing = false;
 let drawStart = { x: 0, y: 0 };
 let tempBoxEl = null;
@@ -399,7 +494,7 @@ function loadDiagrams() {
   if (diagrams.length === 0) {
     seedSampleDiagram(false);
   }
-  updateLibraryCount();
+  updateAllFiltersAndCounts();
 }
 
 function saveDiagramsToStorage() {
@@ -408,11 +503,60 @@ function saveDiagramsToStorage() {
   } catch (e) {
     alert("Browser storage full. Try using a smaller image.");
   }
-  updateLibraryCount();
+  updateAllFiltersAndCounts();
 }
 
-function updateLibraryCount() {
+function getAllUniqueRegions() {
+  const set = new Set();
+  diagrams.forEach(d => {
+    if (d.region && d.region.trim()) set.add(d.region.trim());
+    (d.customQuestions || []).forEach(q => {
+      if (q.region && q.region.trim()) set.add(q.region.trim());
+    });
+  });
+  return Array.from(set).sort();
+}
+
+function updateAllFiltersAndCounts() {
   document.getElementById("deck-count").textContent = diagrams.length;
+  const regions = getAllUniqueRegions();
+
+  const studyRegSel = document.getElementById("study-region-filter");
+  const prevStudyReg = studyRegSel.value;
+  studyRegSel.innerHTML = `<option value="ALL">All Body Regions</option>` +
+    regions.map(r => `<option value="${escapeHTML(r)}">${escapeHTML(r)}</option>`).join("");
+  if (regions.includes(prevStudyReg)) studyRegSel.value = prevStudyReg;
+
+  const libRegSel = document.getElementById("library-region-filter");
+  const prevLibReg = libRegSel.value;
+  libRegSel.innerHTML = `<option value="ALL">All Body Regions</option>` +
+    regions.map(r => `<option value="${escapeHTML(r)}">${escapeHTML(r)}</option>`).join("");
+  if (regions.includes(prevLibReg)) libRegSel.value = prevLibReg;
+
+  updateDiagramDropdown();
+  rebuildStudyQueue(false);
+}
+
+function updateDiagramDropdown() {
+  const selectedRegion = document.getElementById("study-region-filter").value;
+  const diagSel = document.getElementById("study-diagram-filter");
+  const prevDiag = diagSel.value;
+
+  const matchingDiagrams = diagrams.filter(d => {
+    if (selectedRegion === "ALL") return true;
+    const diagMatch = (d.region || "").trim() === selectedRegion;
+    const qMatch = (d.customQuestions || []).some(q => (q.region || d.region || "").trim() === selectedRegion);
+    return diagMatch || qMatch;
+  });
+
+  diagSel.innerHTML = `<option value="ALL">All Diagrams (${matchingDiagrams.length})</option>` +
+    matchingDiagrams.map(d => `<option value="${d.id}">${escapeHTML(d.title)}</option>`).join("");
+
+  if (matchingDiagrams.some(d => d.id === prevDiag)) {
+    diagSel.value = prevDiag;
+  } else {
+    diagSel.value = "ALL";
+  }
 }
 
 function switchTab(tab) {
@@ -462,6 +606,8 @@ function seedSampleDiagram(switchAfter = true) {
   const sample = {
     id: "sample-carotid-" + Date.now(),
     title: "Neck & Skull Base Arterial Course & Relations",
+    region: "Head & Neck",
+    includeAutoLabelCards: true,
     imageData: createSampleSVGDataURL(),
     boxes: [
       { id: "b1", xPct: 40.0, yPct: 10.4, wPct: 22.5, hPct: 5.2, label: "Carotid Canal (Petrous)", alwaysHide: false },
@@ -474,29 +620,37 @@ function seedSampleDiagram(switchAfter = true) {
     ],
     customQuestions: [
       {
+        id: "cq-1",
         type: "Full Course (Artery / Vein)",
+        region: "Head & Neck",
         prompt: "Outline the complete 4-part course of the Vertebral Artery from origin to basilar formation, specifying every foramen/opening it passes through.",
         answer: "1. V1 (Preforaminal): Arises from 1st part of subclavian artery; ascends between longus colli and scalenus anterior.\n2. V2 (Foraminal): Enters C6 transverse foramen (skips C7 in ~90%) and ascends through C6–C1 transverse foramina.\n3. V3 (Suboccipital): Exits C1 transverse foramen, winds medially behind lateral mass of atlas in the vertebral groove of C1, and pierces the posterior atlanto-occipital membrane and dura.\n4. V4 (Intracranial): Enters the skull via the foramen magnum and unites with the contralateral vertebral artery at the lower border of the pons to form the basilar artery.",
-        linkedBoxId: "b4"
+        maskedBoxIds: ["b4", "b6"]
       },
       {
+        id: "cq-2",
         type: "Anatomical Relations",
+        region: "Head & Neck",
         prompt: "State the vertebral level of the Carotid Bifurcation and the structures lying posterolateral to the Internal Carotid Artery in the carotid sheath.",
         answer: "• Level: Upper border of thyroid cartilage (C3/C4 intervertebral disc).\n• Carotid Sheath Relations: Internal jugular vein lies laterally; vagus nerve (CN X) lies posteriorly between the artery and vein; sympathetic chain lies posterior outside the sheath.",
-        linkedBoxId: "b5"
+        maskedBoxIds: ["b2", "b5"]
       },
       {
+        id: "cq-3",
         type: "Foramina & Passages",
+        region: "Neuroanatomy",
         prompt: "Which skull base canal does the Internal Carotid Artery pass through, and which cranial nerve runs immediately inferolateral to it inside the cavernous sinus?",
         answer: "• Enters petrous temporal bone via the Carotid Canal (passes superior to foramen lacerum, not vertically through it).\n• Enters the Cavernous Sinus alongside the Abducens Nerve (CN VI), which lies immediately inferolateral to the ICA.",
-        linkedBoxId: "b1"
+        maskedBoxIds: ["b1", "b2"]
       }
     ]
   };
   diagrams.unshift(sample);
   saveDiagramsToStorage();
   if (switchAfter) {
-    startStudyingDiagram(sample.id);
+    document.getElementById("study-region-filter").value = "ALL";
+    document.getElementById("study-diagram-filter").value = sample.id;
+    rebuildStudyQueue(true);
     switchTab("study");
   }
 }
@@ -505,15 +659,69 @@ function loadSampleDiagram() {
   seedSampleDiagram(true);
 }
 
+// Editor setup & loading
+function openNewDiagramEditor() {
+  editingDiagramId = null;
+  editorImageData = "";
+  editorBoxes = [];
+  editorCustomQuestions = [];
+  selectedBoxId = null;
+
+  document.getElementById("diagram-title").value = "";
+  document.getElementById("diagram-region").value = "";
+  document.getElementById("custom-q-region").value = "";
+  document.getElementById("custom-q-prompt").value = "";
+  document.getElementById("custom-q-answer").value = "";
+  document.getElementById("include-auto-label-cards").checked = true;
+
+  document.getElementById("editor-placeholder").style.display = "block";
+  document.getElementById("editor-wrapper").style.display = "none";
+  renderEditorBoxes();
+  renderCustomQuestionList();
+  switchTab("create");
+}
+
+function loadDiagramIntoEditor(diagramId) {
+  const diag = diagrams.find(d => d.id === diagramId);
+  if (!diag) return;
+
+  editingDiagramId = diag.id;
+  editorImageData = diag.imageData;
+  editorBoxes = JSON.parse(JSON.stringify(diag.boxes || []));
+  editorCustomQuestions = JSON.parse(JSON.stringify(diag.customQuestions || []));
+  selectedBoxId = editorBoxes[0]?.id || null;
+
+  document.getElementById("diagram-title").value = diag.title || "";
+  document.getElementById("diagram-region").value = diag.region || "";
+  document.getElementById("include-auto-label-cards").checked = diag.includeAutoLabelCards !== false;
+
+  document.getElementById("editor-img").src = editorImageData;
+  document.getElementById("editor-placeholder").style.display = "none";
+  document.getElementById("editor-wrapper").style.display = "inline-block";
+
+  renderEditorBoxes();
+  renderCustomQuestionList();
+  switchTab("create");
+}
+
+function editCurrentDiagram() {
+  const card = studyCards[currentCardIdx];
+  if (card && card.diagramId) {
+    loadDiagramIntoEditor(card.diagramId);
+  }
+}
+
 function handleImageUpload(event) {
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
   reader.onload = function(e) {
     editorImageData = e.target.result;
-    editorBoxes = [];
-    editorCustomQuestions = [];
-    selectedBoxId = null;
+    if (!editingDiagramId) {
+      editorBoxes = [];
+      editorCustomQuestions = [];
+      selectedBoxId = null;
+    }
 
     document.getElementById("editor-img").src = editorImageData;
     document.getElementById("editor-placeholder").style.display = "none";
@@ -592,7 +800,7 @@ window.addEventListener("mouseup", () => {
 function renderEditorBoxes() {
   const layer = document.getElementById("editor-boxes-layer");
   const list = document.getElementById("editor-box-list");
-  const linkSelect = document.getElementById("custom-q-linked-box");
+  const maskSelector = document.getElementById("custom-q-mask-selector");
   document.getElementById("box-count").textContent = editorBoxes.length;
 
   layer.innerHTML = editorBoxes.map((b, i) => `
@@ -606,6 +814,7 @@ function renderEditorBoxes() {
   if (editorBoxes.length === 0) {
     list.innerHTML = `<div style="padding:12px;color:#5d6d7e;font-size:13px;text-align:center;">No boxes drawn yet.</div>`;
     document.getElementById("selected-box-editor").style.display = "none";
+    maskSelector.innerHTML = `<span style="color:#5d6d7e;">Draw boxes on the image above to select which labels are hidden for each question.</span>`;
   } else {
     list.innerHTML = editorBoxes.map((b, i) => `
       <div class="list-row ${b.id === selectedBoxId ? "active" : ""}" onclick="selectEditorBox('${b.id}')">
@@ -613,10 +822,14 @@ function renderEditorBoxes() {
         <button class="secondary sm" onclick="event.stopPropagation();deleteEditorBox('${b.id}')">&#10005;</button>
       </div>
     `).join("");
-  }
 
-  linkSelect.innerHTML = `<option value="ALL">Blank out random subset of labels</option>` +
-    editorBoxes.map((b, i) => `<option value="${b.id}">Focus mask on #${i + 1}: ${escapeHTML(b.label)}</option>`).join("");
+    maskSelector.innerHTML = editorBoxes.map((b, i) => `
+      <label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin-bottom:4px;cursor:pointer;">
+        <input type="checkbox" class="q-mask-cb" value="${b.id}" checked>
+        Hide #${i + 1}: ${escapeHTML(b.label)}
+      </label>
+    `).join("");
+  }
 
   const sel = editorBoxes.find(b => b.id === selectedBoxId);
   const editorPanel = document.getElementById("selected-box-editor");
@@ -656,14 +869,26 @@ function clearAllBoxes() {
 
 function addCustomRelationQuestion() {
   const type = document.getElementById("custom-q-type").value;
+  const qRegion = document.getElementById("custom-q-region").value.trim() || document.getElementById("diagram-region").value.trim() || "General Anatomy";
   const prompt = document.getElementById("custom-q-prompt").value.trim();
   const answer = document.getElementById("custom-q-answer").value.trim();
-  const linkedBoxId = document.getElementById("custom-q-linked-box").value;
+
   if (!prompt || !answer) {
     alert("Please enter both a question and a model answer.");
     return;
   }
-  editorCustomQuestions.push({ type, prompt, answer, linkedBoxId });
+
+  const maskedBoxIds = Array.from(document.querySelectorAll(".q-mask-cb:checked")).map(cb => cb.value);
+
+  editorCustomQuestions.push({
+    id: "cq-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+    type,
+    region: qRegion,
+    prompt,
+    answer,
+    maskedBoxIds
+  });
+
   document.getElementById("custom-q-prompt").value = "";
   document.getElementById("custom-q-answer").value = "";
   renderCustomQuestionList();
@@ -671,9 +896,18 @@ function addCustomRelationQuestion() {
 
 function renderCustomQuestionList() {
   const box = document.getElementById("custom-q-list");
+  document.getElementById("custom-q-count").textContent = editorCustomQuestions.length;
+
   box.innerHTML = editorCustomQuestions.map((q, idx) => `
-    <div style="background:#fff;border:1px solid #D4E6F1;padding:8px 10px;border-radius:5px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;">
-      <div><strong>[${escapeHTML(q.type)}]</strong> ${escapeHTML(q.prompt)}</div>
+    <div style="background:#fff;border:1px solid #D4E6F1;padding:10px;border-radius:5px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;font-size:13px;">
+      <div>
+        <div style="margin-bottom:4px;">
+          <span class="tag" style="margin-bottom:0;">${escapeHTML(q.type)}</span>
+          <span class="tag-region" style="margin-bottom:0;">${escapeHTML(q.region || "General")}</span>
+          <span style="color:#5d6d7e;font-size:12px;">(${(q.maskedBoxIds || []).length} label(s) hidden)</span>
+        </div>
+        <strong>Q${idx + 1}:</strong> ${escapeHTML(q.prompt)}
+      </div>
       <button class="secondary sm" onclick="editorCustomQuestions.splice(${idx},1);renderCustomQuestionList()">&#10005;</button>
     </div>
   `).join("");
@@ -685,104 +919,127 @@ function saveDiagramAndStudy() {
     return;
   }
   if (editorBoxes.length === 0 && editorCustomQuestions.length === 0) {
-    alert("Draw at least one occlusion box or add a relations/course question.");
+    alert("Draw at least one occlusion box or add at least one active recall question.");
     return;
   }
+
   const title = document.getElementById("diagram-title").value.trim() || "Untitled Diagram";
-  const newDiagram = {
-    id: "diag-" + Date.now(),
+  const region = document.getElementById("diagram-region").value.trim() || "General Anatomy";
+  const includeAutoLabelCards = document.getElementById("include-auto-label-cards").checked;
+
+  const diagramObj = {
+    id: editingDiagramId || ("diag-" + Date.now()),
     title,
+    region,
+    includeAutoLabelCards,
     imageData: editorImageData,
     boxes: [...editorBoxes],
     customQuestions: [...editorCustomQuestions]
   };
-  diagrams.unshift(newDiagram);
+
+  if (editingDiagramId) {
+    const idx = diagrams.findIndex(d => d.id === editingDiagramId);
+    if (idx >= 0) diagrams[idx] = diagramObj;
+    else diagrams.unshift(diagramObj);
+  } else {
+    diagrams.unshift(diagramObj);
+  }
+
   saveDiagramsToStorage();
-  startStudyingDiagram(newDiagram.id);
+  document.getElementById("study-region-filter").value = "ALL";
+  document.getElementById("study-diagram-filter").value = diagramObj.id;
+  rebuildStudyQueue(true);
   switchTab("study");
 }
 
-function startStudyingDiagram(diagramId) {
-  currentDiagram = diagrams.find(d => d.id === diagramId) || diagrams[0];
-  if (!currentDiagram) return;
-  buildStudyCardsForDiagram(currentDiagram);
-  currentCardIdx = 0;
-  renderStudyView();
-}
+// Build Active Recall Queue across filtered diagrams & body regions
+function rebuildStudyQueue(resetIndex = true) {
+  if (event && event.target && event.target.id === "study-region-filter") {
+    updateDiagramDropdown();
+  }
 
-function buildStudyCardsForDiagram(diag) {
+  const selectedRegion = document.getElementById("study-region-filter").value;
+  const selectedDiagramId = document.getElementById("study-diagram-filter").value;
   studyCards = [];
-  const boxes = diag.boxes || [];
 
-  if (boxes.length > 0) {
-    const shuffled = [...boxes].sort(() => Math.random() - 0.5);
-    const hideCount = Math.max(1, Math.ceil(boxes.length * 0.55));
-    const hiddenSetA = new Set(boxes.filter(b => b.alwaysHide).map(b => b.id));
-    shuffled.forEach(b => {
-      if (hiddenSetA.size < hideCount) hiddenSetA.add(b.id);
+  diagrams.forEach(diag => {
+    if (selectedDiagramId !== "ALL" && diag.id !== selectedDiagramId) return;
+
+    const diagRegion = (diag.region || "General Anatomy").trim();
+    const boxes = diag.boxes || [];
+
+    // 1. Each custom question added to this diagram is its own separate active recall card
+    (diag.customQuestions || []).forEach((cq, idx) => {
+      const qRegion = (cq.region || diagRegion).trim();
+      if (selectedRegion !== "ALL" && qRegion !== selectedRegion) return;
+
+      const hiddenIds = Array.isArray(cq.maskedBoxIds) ? cq.maskedBoxIds : [];
+      studyCards.push({
+        diagramId: diag.id,
+        diagramTitle: diag.title,
+        imageData: diag.imageData,
+        boxes,
+        region: qRegion,
+        type: `${cq.type} (Card #${idx + 1})`,
+        prompt: cq.prompt,
+        hiddenIds,
+        answer: cq.answer
+      });
     });
 
-    studyCards.push({
-      type: "Selective Label Recall (Set A)",
-      prompt: `Identify the ${hiddenSetA.size} blanked-out structure(s) using the visible labels as landmarks.`,
-      hiddenIds: Array.from(hiddenSetA),
-      answer: boxes.filter(b => hiddenSetA.has(b.id)).map((b, i) => `${i + 1}. ${b.label}`).join("\n")
-    });
-
-    if (boxes.length >= 2) {
-      const hiddenSetB = new Set(boxes.filter(b => b.alwaysHide || !hiddenSetA.has(b.id)).map(b => b.id));
-      if (hiddenSetB.size > 0) {
-        studyCards.push({
-          type: "Selective Label Recall (Set B)",
-          prompt: `Identify the remaining ${hiddenSetB.size} blanked-out structure(s).`,
-          hiddenIds: Array.from(hiddenSetB),
-          answer: boxes.filter(b => hiddenSetB.has(b.id)).map((b, i) => `${i + 1}. ${b.label}`).join("\n")
+    // 2. Auto-generated selective label occlusion cards (if enabled & matches region)
+    if (diag.includeAutoLabelCards !== false && boxes.length > 0) {
+      if (selectedRegion === "ALL" || diagRegion === selectedRegion) {
+        const half = Math.max(1, Math.ceil(boxes.length * 0.5));
+        const hiddenSetA = new Set(boxes.filter(b => b.alwaysHide).map(b => b.id));
+        boxes.forEach(b => {
+          if (hiddenSetA.size < half) hiddenSetA.add(b.id);
         });
+
+        studyCards.push({
+          diagramId: diag.id,
+          diagramTitle: diag.title,
+          imageData: diag.imageData,
+          boxes,
+          region: diagRegion,
+          type: "Selective Label Recall (Part 1)",
+          prompt: `Identify the ${hiddenSetA.size} blanked-out structure(s) using the visible labels as landmarks.`,
+          hiddenIds: Array.from(hiddenSetA),
+          answer: boxes.filter(b => hiddenSetA.has(b.id)).map((b, i) => `${i + 1}. ${b.label}`).join("\n")
+        });
+
+        if (boxes.length >= 2) {
+          const hiddenSetB = new Set(boxes.filter(b => b.alwaysHide || !hiddenSetA.has(b.id)).map(b => b.id));
+          if (hiddenSetB.size > 0) {
+            studyCards.push({
+              diagramId: diag.id,
+              diagramTitle: diag.title,
+              imageData: diag.imageData,
+              boxes,
+              region: diagRegion,
+              type: "Selective Label Recall (Part 2)",
+              prompt: `Identify the remaining ${hiddenSetB.size} blanked-out structure(s).`,
+              hiddenIds: Array.from(hiddenSetB),
+              answer: boxes.filter(b => hiddenSetB.has(b.id)).map((b, i) => `${i + 1}. ${b.label}`).join("\n")
+            });
+          }
+        }
       }
     }
-  }
-
-  (diag.customQuestions || []).forEach(cq => {
-    let hiddenIds = [];
-    if (cq.linkedBoxId && cq.linkedBoxId !== "ALL") {
-      hiddenIds = [cq.linkedBoxId];
-    } else if (boxes.length > 0) {
-      hiddenIds = boxes.filter((_, i) => i % 2 === 0).map(b => b.id);
-    }
-    studyCards.push({
-      type: cq.type,
-      prompt: cq.prompt,
-      hiddenIds,
-      answer: cq.answer
-    });
   });
 
-  if (boxes.length > 1) {
-    studyCards.push({
-      type: "Full Diagram Recall",
-      prompt: "All labels are blanked out. Recall every structure and its anatomical relations.",
-      hiddenIds: boxes.map(b => b.id),
-      answer: boxes.map((b, i) => `${i + 1}. ${b.label}`).join("\n")
-    });
+  document.getElementById("queue-count").textContent = studyCards.length;
+  if (resetIndex || currentCardIdx >= studyCards.length) {
+    currentCardIdx = 0;
   }
-}
-
-function generateNewOcclusionRound() {
-  if (!currentDiagram) return;
-  buildStudyCardsForDiagram(currentDiagram);
-  currentCardIdx = 0;
   renderStudyView();
 }
 
 function renderStudyView() {
-  if (!currentDiagram && diagrams.length > 0) {
-    currentDiagram = diagrams[0];
-    buildStudyCardsForDiagram(currentDiagram);
-  }
-
-  if (!currentDiagram || studyCards.length === 0) {
+  if (studyCards.length === 0) {
     document.getElementById("study-empty").style.display = "block";
     document.getElementById("study-workspace").style.display = "none";
+    document.getElementById("study-card-counter").textContent = "Card 0 of 0";
     return;
   }
 
@@ -790,9 +1047,10 @@ function renderStudyView() {
   document.getElementById("study-workspace").style.display = "block";
 
   const card = studyCards[currentCardIdx];
-  document.getElementById("study-title").textContent = currentDiagram.title;
+  document.getElementById("study-title").textContent = card.diagramTitle;
+  document.getElementById("study-card-region").textContent = card.region;
   document.getElementById("study-card-counter").textContent = `Card ${currentCardIdx + 1} of ${studyCards.length}`;
-  document.getElementById("study-img").src = currentDiagram.imageData;
+  document.getElementById("study-img").src = card.imageData;
   document.getElementById("study-q-type").textContent = card.type;
   document.getElementById("study-q-prompt").textContent = card.prompt;
   document.getElementById("study-recall-input").value = "";
@@ -801,7 +1059,7 @@ function renderStudyView() {
 
   const layer = document.getElementById("study-masks-layer");
   let hiddenCounter = 0;
-  layer.innerHTML = (currentDiagram.boxes || []).map(b => {
+  layer.innerHTML = (card.boxes || []).map(b => {
     const isHidden = card.hiddenIds.includes(b.id);
     if (isHidden) {
       hiddenCounter++;
@@ -847,31 +1105,48 @@ function nextStudyCard() {
 
 function renderLibrary() {
   const list = document.getElementById("library-list");
-  if (diagrams.length === 0) {
-    list.innerHTML = `<p style="color:#5d6d7e;">No saved diagrams yet.</p>`;
+  const filterReg = document.getElementById("library-region-filter").value;
+
+  const filtered = diagrams.filter(d => {
+    if (filterReg === "ALL") return true;
+    const diagMatch = (d.region || "").trim() === filterReg;
+    const qMatch = (d.customQuestions || []).some(q => (q.region || d.region || "").trim() === filterReg);
+    return diagMatch || qMatch;
+  });
+
+  if (filtered.length === 0) {
+    list.innerHTML = `<p style="color:#5d6d7e;">No saved diagrams in this region.</p>`;
     return;
   }
-  list.innerHTML = diagrams.map(d => `
+
+  list.innerHTML = filtered.map(d => `
     <div style="display:flex;justify-content:space-between;align-items:center;background:#fff;border:2px solid #D4E6F1;border-radius:6px;padding:12px 16px;margin-bottom:10px;gap:12px;flex-wrap:wrap;">
       <div>
         <strong>${escapeHTML(d.title)}</strong>
-        <div style="font-size:13px;color:#5d6d7e;">
-          ${(d.boxes || []).length} masked labels &bull; ${(d.customQuestions || []).length} course/relations questions
+        <span class="tag-region" style="margin-left:8px;margin-bottom:0;">${escapeHTML(d.region || "General Anatomy")}</span>
+        <div style="font-size:13px;color:#5d6d7e;margin-top:4px;">
+          ${(d.boxes || []).length} masked labels &bull; ${(d.customQuestions || []).length} separate active recall question(s)
         </div>
       </div>
       <div style="display:flex;gap:8px;">
-        <button class="sm" onclick="startStudyingDiagram('${d.id}');switchTab('study')">Study</button>
+        <button class="sm" onclick="studySingleDiagram('${d.id}')">Study</button>
+        <button class="secondary sm" onclick="loadDiagramIntoEditor('${d.id}')">Edit / Add Questions</button>
         <button class="secondary sm" onclick="deleteDiagram('${d.id}')">Delete</button>
       </div>
     </div>
   `).join("");
 }
 
+function studySingleDiagram(id) {
+  document.getElementById("study-region-filter").value = "ALL";
+  updateDiagramDropdown();
+  document.getElementById("study-diagram-filter").value = id;
+  rebuildStudyQueue(true);
+  switchTab("study");
+}
+
 function deleteDiagram(id) {
   diagrams = diagrams.filter(d => d.id !== id);
-  if (currentDiagram && currentDiagram.id === id) {
-    currentDiagram = diagrams[0] || null;
-  }
   saveDiagramsToStorage();
   renderLibrary();
 }
@@ -885,7 +1160,6 @@ function escapeHTML(str) {
 }
 
 loadDiagrams();
-startStudyingDiagram(diagrams[0].id);
 </script>
 </body>
 </html>
