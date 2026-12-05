@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anatomy Active Recall</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 1100px;
+    margin: 50px auto;
+    padding: 0 30px;
+    line-height: 1.5;
+    color: #2c3e50;
+    background-color: #FFFFFF;
+  }
+
+  /* Header matching compare.html & wordcount.html */
+  header {
+    background: #B4E3F8;
+    padding: 30px 40px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    margin-bottom: 25px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+  }
+  header h1 {
+    margin: 0 0 6px 0;
+    font-size: 26px;
+  }
+  header p {
+    margin: 0;
+  }
+
+  /* Simple Buttons matching compare.html */
+  button {
+    background-color: #F7B5DA;
+    color: #2c3e50;
+    border: none;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s;
+  }
+  button:hover {
+    background-color: #f39ac9;
+  }
+  button.secondary {
+    background-color: #e8eef3;
+    color: #2c3e50;
+  }
+  button.secondary:hover {
+    background-color: #d5e0e8;
+  }
+  button.active-tab {
+    background-color: #2980b9;
+    color: #ffffff;
+  }
+  button.sm {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  /* Navigation & Layout */
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+
+  .box {
+    background: #f9fbfc;
+    border: 2px solid #D4E6F1;
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 850px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  /* Image & Occlusion Boxes */
+  .image-area {
+    border: 2px dashed #B4E3F8;
+    border-radius: 8px;
+    background: #ffffff;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+    user-select: none;
+  }
+  .image-wrapper {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    line-height: 0;
+  }
+  .image-wrapper img {
+    max-width: 100%;
+    max-height: 580px;
+    display: block;
+    pointer-events: none;
+  }
+
+  .occ-box {
+    position: absolute;
+    border: 2px solid #2980b9;
+    background: rgba(180, 227, 248, 0.5);
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 12px;
+    color: #2c3e50;
+    line-height: 1;
+  }
+  .occ-box.selected {
+    border-color: #d63384;
+    background: rgba(247, 181, 218, 0.65);
+  }
+  .occ-box.study-hidden {
+    background: #F7B5DA;
+    border: 2px solid #d63384;
+    color: #2c3e50;
+  }
+  .occ-box.study-revealed {
+    background: rgba(212, 248, 212, 0.3);
+    border: 2px dashed #28a745;
+    color: transparent;
+  }
+  .occ-box.study-context {
+    background: transparent;
+    border: 1px solid rgba(41, 128, 185, 0.35);
+    color: transparent;
+    pointer-events: none;
+  }
+
+  /* Inputs */
+  label {
+    display: block;
+    font-weight: bold;
+    font-size: 13px;
+    margin-bottom: 5px;
+  }
+  input[type="text"], textarea, select {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #D4E6F1;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    margin-bottom: 12px;
+    box-sizing: border-box;
+    background: #fff;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: #2980b9;
+  }
+
+  .list-box {
+    border: 2px solid #D4E6F1;
+    border-radius: 6px;
+    background: #fff;
+    max-height: 200px;
+    overflow-y: auto;
+    margin-bottom: 12px;
+  }
+  .list-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1px solid #eef3f7;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .list-row:last-child { border-bottom: none; }
+  .list-row.active { background: #eef8fe; }
+
+  .prompt-card {
+    background: #ffffff;
+    border: 2px solid #B4E3F8;
+    border-radius: 8px;
+    padding: 15px;
+    margin-bottom: 14px;
+  }
+  .tag {
+    display: inline-block;
+    background: #F7B5DA;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .answer-box {
+    display: none;
+    background: #ffffff;
+    border-left: 4px solid #28a745;
+    border-top: 1px solid #D4E6F1;
+    border-right: 1px solid #D4E6F1;
+    border-bottom: 1px solid #D4E6F1;
+    padding: 14px;
+    border-radius: 5px;
+    margin-top: 14px;
+    white-space: pre-line;
+  }
+  .answer-box.visible { display: block; }
+</style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Anatomy Image Occlusion</h1>
+      <p>Blank out selected labels while keeping landmarks visible, and test vessel courses &amp; relations.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="secondary" onclick="loadSampleDiagram()">Load Sample</button>
+      <button onclick="switchTab('create')">+ Upload Image</button>
+    </div>
+  </header>
+
+  <div class="top-bar">
+    <button id="tab-study" class="active-tab" onclick="switchTab('study')">Study Mode</button>
+    <button id="tab-create" class="secondary" onclick="switchTab('create')">Upload &amp; Mask Labels</button>
+    <button id="tab-library" class="secondary" onclick="switchTab('library')">Saved Diagrams (<span id="deck-count">0</span>)</button>
+  </div>
+
+  <!-- STUDY MODE -->
+  <div id="view-study" class="box">
+    <div id="study-empty" style="text-align:center;padding:30px;display:none;">
+      <p>No anatomy diagrams loaded yet. Upload an image or load the sample diagram.</p>
+      <button onclick="switchTab('create')">Upload Image</button>
+      <button class="secondary" onclick="loadSampleDiagram()">Load Sample</button>
+    </div>
+
+    <div id="study-workspace">
+      <div class="top-bar" style="justify-content:space-between;border-bottom:1px solid #D4E6F1;padding-bottom:12px;">
+        <div>
+          <strong id="study-title">Diagram Title</strong>
+          <span id="study-card-counter" style="margin-left:10px;font-size:13px;color:#5d6d7e;">Card 1 of 1</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="secondary sm" onclick="generateNewOcclusionRound()">Shuffle Masked Labels</button>
+          <button class="secondary sm" onclick="revealAllMasks()">Reveal Labels</button>
+          <button class="sm" onclick="nextStudyCard()">Next Card &rarr;</button>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div>
+          <p style="font-size:13px;color:#5d6d7e;margin-top:0;">
+            Pink boxes hide structures (click any box to peek). Unmasked labels stay visible as landmarks.
+          </p>
+          <div class="image-area">
+            <div class="image-wrapper" id="study-wrapper">
+              <img id="study-img" src="" alt="Anatomy Diagram">
+              <div id="study-masks-layer"></div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="prompt-card">
+            <span class="tag" id="study-q-type">Label Recall</span>
+            <div id="study-q-prompt" style="font-weight:bold;">Identify the blanked-out structure(s).</div>
+          </div>
+
+          <label for="study-recall-input">Your Active Recall Notes</label>
+          <textarea id="study-recall-input" rows="5" placeholder="Write the structure name, full course of the artery/vein, anatomical relations, or foramina traversed..."></textarea>
+
+          <div style="display:flex;gap:10px;">
+            <button onclick="revealStudyAnswer()">Check Answer</button>
+            <button class="secondary" onclick="nextStudyCard()">Next Card</button>
+          </div>
+
+          <div class="answer-box" id="study-answer-box">
+            <strong>Answer &amp; Relations:</strong>
+            <div id="study-answer-text" style="margin-top:6px;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE / MASK MODE -->
+  <div id="view-create" class="box" style="display:none;">
+    <div class="two-col">
+      <div>
+        <div style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <input type="file" id="img-upload" accept="image/*" style="display:none;" onchange="handleImageUpload(event)">
+          <button onclick="document.getElementById('img-upload').click()">Choose Image</button>
+          <span style="font-size:13px;color:#5d6d7e;">Click &amp; drag over labels on the image to mask them.</span>
+        </div>
+
+        <div class="image-area">
+          <div id="editor-placeholder" style="text-align:center;color:#5d6d7e;padding:20px;">
+            Upload an anatomy image (PNG, JPG, WebP), then drag boxes over labels.
+          </div>
+          <div class="image-wrapper" id="editor-wrapper" style="display:none;">
+            <img id="editor-img" src="" alt="Uploaded Anatomy">
+            <div id="editor-boxes-layer"></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label for="diagram-title">Diagram Title</label>
+        <input type="text" id="diagram-title" placeholder="e.g., External Carotid Artery Branches">
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <label style="margin:0;">Masked Labels (<span id="box-count">0</span>)</label>
+          <button class="secondary sm" onclick="clearAllBoxes()">Clear All</button>
+        </div>
+
+        <div class="list-box" id="editor-box-list">
+          <div style="padding:12px;color:#5d6d7e;font-size:13px;text-align:center;">No boxes drawn yet.</div>
+        </div>
+
+        <div id="selected-box-editor" style="display:none;background:#ffffff;padding:12px;border:2px solid #F7B5DA;border-radius:6px;margin-bottom:12px;">
+          <label for="box-label-input">Structure Name</label>
+          <input type="text" id="box-label-input" placeholder="e.g., Vertebral artery" oninput="updateSelectedBoxLabel()">
+          <label style="font-weight:normal;display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;">
+            <input type="checkbox" id="box-always-hide" onchange="updateSelectedBoxLabel()">
+            Always blank out this label
+          </label>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #D4E6F1;margin:14px 0;">
+
+        <label>Add Course / Relations Question (Optional)</label>
+        <select id="custom-q-type">
+          <option value="Full Course (Artery / Vein)">Full Course of Artery / Vein</option>
+          <option value="Anatomical Relations">Anatomical Relations</option>
+          <option value="Foramina & Passages">Where Structure Passes Through</option>
+          <option value="Branches & Tributaries">Branches / Tributaries</option>
+        </select>
+        <select id="custom-q-linked-box">
+          <option value="ALL">Blank out random subset of labels</option>
+        </select>
+        <input type="text" id="custom-q-prompt" placeholder="Question (e.g., Outline the full course of the vertebral artery)">
+        <textarea id="custom-q-answer" rows="3" placeholder="Model answer (course, relations, openings traversed)..."></textarea>
+        <button class="secondary sm" style="margin-bottom:12px;" onclick="addCustomRelationQuestion()">+ Add Question</button>
+
+        <div id="custom-q-list" style="margin-bottom:12px;"></div>
+
+        <button style="width:100%;" onclick="saveDiagramAndStudy()">Save &amp; Start Studying</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVED DIAGRAMS -->
+  <div id="view-library" class="box" style="display:none;">
+    <div id="library-list"></div>
+  </div>
+
+<script>
+let diagrams = [];
+let currentDiagram = null;
+let studyCards = [];
+let currentCardIdx = 0;
+
+let editorImageData = "";
+let editorBoxes = [];
+let selectedBoxId = null;
+let editorCustomQuestions = [];
+let isDrawing = false;
+let drawStart = { x: 0, y: 0 };
+let tempBoxEl = null;
+
+function loadDiagrams() {
+  try {
+    diagrams = JSON.parse(localStorage.getItem("anatomy_occlusion_diagrams") || "[]");
+  } catch (e) {
+    diagrams = [];
+  }
+  if (diagrams.length === 0) {
+    seedSampleDiagram(false);
+  }
+  updateLibraryCount();
+}
+
+function saveDiagramsToStorage() {
+  try {
+    localStorage.setItem("anatomy_occlusion_diagrams", JSON.stringify(diagrams));
+  } catch (e) {
+    alert("Browser storage full. Try using a smaller image.");
+  }
+  updateLibraryCount();
+}
+
+function updateLibraryCount() {
+  document.getElementById("deck-count").textContent = diagrams.length;
+}
+
+function switchTab(tab) {
+  ["study", "create", "library"].forEach(t => {
+    document.getElementById("view-" + t).style.display = (t === tab) ? "block" : "none";
+    const btn = document.getElementById("tab-" + t);
+    btn.className = (t === tab) ? "active-tab" : "secondary";
+  });
+  if (tab === "library") renderLibrary();
+  if (tab === "study") renderStudyView();
+}
+
+function createSampleSVGDataURL() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+    <rect width="800" height="500" fill="#ffffff"/>
+    <text x="20" y="32" font-family="Arial" font-size="17" font-weight="bold" fill="#2c3e50">Neck &amp; Skull Base Arterial Relations</text>
+    <path d="M 180 460 L 180 340" stroke="#dc2626" stroke-width="14" fill="none"/>
+    <path d="M 180 345 Q 280 335 390 375" stroke="#dc2626" stroke-width="10" fill="none"/>
+    <path d="M 180 345 L 180 220" stroke="#dc2626" stroke-width="10" fill="none"/>
+    <path d="M 180 220 Q 150 150 160 65" stroke="#dc2626" stroke-width="8" fill="none"/>
+    <path d="M 180 220 Q 220 160 235 75" stroke="#ef4444" stroke-width="7" fill="none"/>
+    <path d="M 265 342 Q 270 205 262 90" stroke="#b91c1c" stroke-width="6" stroke-dasharray="8,4" fill="none"/>
+    <rect x="246" y="130" width="38" height="165" rx="4" fill="#eef3f7" stroke="#95a5a6" stroke-width="1.5"/>
+    <text x="265" y="215" font-family="Arial" font-size="10" fill="#2c3e50" text-anchor="middle" transform="rotate(-90 265 215)">C1–C6 Transverse Foramina</text>
+    <ellipse cx="160" cy="65" rx="30" ry="12" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+    <g font-family="Arial" font-size="13" font-weight="bold" fill="#2c3e50">
+      <rect x="320" y="52" width="180" height="26" rx="4" fill="#f9fbfc" stroke="#95a5a6"/><text x="330" y="70">Carotid Canal (Petrous)</text>
+      <rect x="320" y="100" width="190" height="26" rx="4" fill="#f9fbfc" stroke="#95a5a6"/><text x="330" y="118">Internal Carotid Artery</text>
+      <rect x="320" y="150" width="190" height="26" rx="4" fill="#f9fbfc" stroke="#95a5a6"/><text x="330" y="168">External Carotid Artery</text>
+      <rect x="320" y="202" width="180" height="26" rx="4" fill="#f9fbfc" stroke="#95a5a6"/><text x="330" y="220">Vertebral Artery (V2)</text>
+      <rect x="320" y="262" width="210" height="26" rx="4" fill="#f9fbfc" stroke="#95a5a6"/><text x="330" y="280">Carotid Bifurcation (C3/C4)</text>
+      <rect x="320" y="322" width="200" height="26" rx="4" fill="#f9fbfc" stroke="#95a5a6"/><text x="330" y="340">Subclavian Artery (1st Part)</text>
+      <rect x="320" y="385" width="200" height="26" rx="4" fill="#f9fbfc" stroke="#95a5a6"/><text x="330" y="403">Common Carotid Artery</text>
+    </g>
+    <line x1="190" y1="65" x2="320" y2="65" stroke="#5d6d7e" stroke-width="1.5"/>
+    <line x1="160" y1="115" x2="320" y2="113" stroke="#5d6d7e" stroke-width="1.5"/>
+    <line x1="218" y1="163" x2="320" y2="163" stroke="#5d6d7e" stroke-width="1.5"/>
+    <line x1="268" y1="215" x2="320" y2="215" stroke="#5d6d7e" stroke-width="1.5"/>
+    <line x1="180" y1="220" x2="320" y2="275" stroke="#5d6d7e" stroke-width="1.5"/>
+    <line x1="285" y1="342" x2="320" y2="335" stroke="#5d6d7e" stroke-width="1.5"/>
+    <line x1="180" y1="400" x2="320" y2="398" stroke="#5d6d7e" stroke-width="1.5"/>
+  </svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+function seedSampleDiagram(switchAfter = true) {
+  const sample = {
+    id: "sample-carotid-" + Date.now(),
+    title: "Neck & Skull Base Arterial Course & Relations",
+    imageData: createSampleSVGDataURL(),
+    boxes: [
+      { id: "b1", xPct: 40.0, yPct: 10.4, wPct: 22.5, hPct: 5.2, label: "Carotid Canal (Petrous)", alwaysHide: false },
+      { id: "b2", xPct: 40.0, yPct: 20.0, wPct: 23.8, hPct: 5.2, label: "Internal Carotid Artery", alwaysHide: false },
+      { id: "b3", xPct: 40.0, yPct: 30.0, wPct: 23.8, hPct: 5.2, label: "External Carotid Artery", alwaysHide: false },
+      { id: "b4", xPct: 40.0, yPct: 40.4, wPct: 22.5, hPct: 5.2, label: "Vertebral Artery (V2)", alwaysHide: false },
+      { id: "b5", xPct: 40.0, yPct: 52.4, wPct: 26.3, hPct: 5.2, label: "Carotid Bifurcation (C3/C4)", alwaysHide: false },
+      { id: "b6", xPct: 40.0, yPct: 64.4, wPct: 25.0, hPct: 5.2, label: "Subclavian Artery (1st Part)", alwaysHide: false },
+      { id: "b7", xPct: 40.0, yPct: 77.0, wPct: 25.0, hPct: 5.2, label: "Common Carotid Artery", alwaysHide: false }
+    ],
+    customQuestions: [
+      {
+        type: "Full Course (Artery / Vein)",
+        prompt: "Outline the complete 4-part course of the Vertebral Artery from origin to basilar formation, specifying every foramen/opening it passes through.",
+        answer: "1. V1 (Preforaminal): Arises from 1st part of subclavian artery; ascends between longus colli and scalenus anterior.\n2. V2 (Foraminal): Enters C6 transverse foramen (skips C7 in ~90%) and ascends through C6–C1 transverse foramina.\n3. V3 (Suboccipital): Exits C1 transverse foramen, winds medially behind lateral mass of atlas in the vertebral groove of C1, and pierces the posterior atlanto-occipital membrane and dura.\n4. V4 (Intracranial): Enters the skull via the foramen magnum and unites with the contralateral vertebral artery at the lower border of the pons to form the basilar artery.",
+        linkedBoxId: "b4"
+      },
+      {
+        type: "Anatomical Relations",
+        prompt: "State the vertebral level of the Carotid Bifurcation and the structures lying posterolateral to the Internal Carotid Artery in the carotid sheath.",
+        answer: "• Level: Upper border of thyroid cartilage (C3/C4 intervertebral disc).\n• Carotid Sheath Relations: Internal jugular vein lies laterally; vagus nerve (CN X) lies posteriorly between the artery and vein; sympathetic chain lies posterior outside the sheath.",
+        linkedBoxId: "b5"
+      },
+      {
+        type: "Foramina & Passages",
+        prompt: "Which skull base canal does the Internal Carotid Artery pass through, and which cranial nerve runs immediately inferolateral to it inside the cavernous sinus?",
+        answer: "• Enters petrous temporal bone via the Carotid Canal (passes superior to foramen lacerum, not vertically through it).\n• Enters the Cavernous Sinus alongside the Abducens Nerve (CN VI), which lies immediately inferolateral to the ICA.",
+        linkedBoxId: "b1"
+      }
+    ]
+  };
+  diagrams.unshift(sample);
+  saveDiagramsToStorage();
+  if (switchAfter) {
+    startStudyingDiagram(sample.id);
+    switchTab("study");
+  }
+}
+
+function loadSampleDiagram() {
+  seedSampleDiagram(true);
+}
+
+function handleImageUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    editorImageData = e.target.result;
+    editorBoxes = [];
+    editorCustomQuestions = [];
+    selectedBoxId = null;
+
+    document.getElementById("editor-img").src = editorImageData;
+    document.getElementById("editor-placeholder").style.display = "none";
+    document.getElementById("editor-wrapper").style.display = "inline-block";
+
+    if (!document.getElementById("diagram-title").value) {
+      document.getElementById("diagram-title").value = file.name.replace(/\.[^/.]+$/, "");
+    }
+    renderEditorBoxes();
+    renderCustomQuestionList();
+  };
+  reader.readAsDataURL(file);
+}
+
+const editorWrapper = document.getElementById("editor-wrapper");
+
+editorWrapper.addEventListener("mousedown", (e) => {
+  if (!editorImageData || e.target.classList.contains("occ-box")) return;
+  const rect = editorWrapper.getBoundingClientRect();
+  isDrawing = true;
+  drawStart = {
+    x: ((e.clientX - rect.left) / rect.width) * 100,
+    y: ((e.clientY - rect.top) / rect.height) * 100
+  };
+  tempBoxEl = document.createElement("div");
+  tempBoxEl.className = "occ-box selected";
+  tempBoxEl.style.left = drawStart.x + "%";
+  tempBoxEl.style.top = drawStart.y + "%";
+  document.getElementById("editor-boxes-layer").appendChild(tempBoxEl);
+});
+
+window.addEventListener("mousemove", (e) => {
+  if (!isDrawing || !tempBoxEl) return;
+  const rect = editorWrapper.getBoundingClientRect();
+  const curX = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+  const curY = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+  tempBoxEl.style.left = Math.min(drawStart.x, curX) + "%";
+  tempBoxEl.style.top = Math.min(drawStart.y, curY) + "%";
+  tempBoxEl.style.width = Math.abs(curX - drawStart.x) + "%";
+  tempBoxEl.style.height = Math.abs(curY - drawStart.y) + "%";
+});
+
+window.addEventListener("mouseup", () => {
+  if (!isDrawing) return;
+  isDrawing = false;
+  if (tempBoxEl) {
+    const left = parseFloat(tempBoxEl.style.left);
+    const top = parseFloat(tempBoxEl.style.top);
+    const width = parseFloat(tempBoxEl.style.width || "0");
+    const height = parseFloat(tempBoxEl.style.height || "0");
+    tempBoxEl.remove();
+    tempBoxEl = null;
+
+    if (width > 1.2 && height > 1.2) {
+      const newBox = {
+        id: "box-" + Date.now(),
+        xPct: Number(left.toFixed(2)),
+        yPct: Number(top.toFixed(2)),
+        wPct: Number(width.toFixed(2)),
+        hPct: Number(height.toFixed(2)),
+        label: "Structure " + (editorBoxes.length + 1),
+        alwaysHide: false
+      };
+      editorBoxes.push(newBox);
+      selectedBoxId = newBox.id;
+      renderEditorBoxes();
+      setTimeout(() => {
+        const inp = document.getElementById("box-label-input");
+        inp.focus();
+        inp.select();
+      }, 30);
+    }
+  }
+});
+
+function renderEditorBoxes() {
+  const layer = document.getElementById("editor-boxes-layer");
+  const list = document.getElementById("editor-box-list");
+  const linkSelect = document.getElementById("custom-q-linked-box");
+  document.getElementById("box-count").textContent = editorBoxes.length;
+
+  layer.innerHTML = editorBoxes.map((b, i) => `
+    <div class="occ-box ${b.id === selectedBoxId ? "selected" : ""}"
+         style="left:${b.xPct}%;top:${b.yPct}%;width:${b.wPct}%;height:${b.hPct}%;"
+         onclick="selectEditorBox('${b.id}')">
+      ${i + 1}
+    </div>
+  `).join("");
+
+  if (editorBoxes.length === 0) {
+    list.innerHTML = `<div style="padding:12px;color:#5d6d7e;font-size:13px;text-align:center;">No boxes drawn yet.</div>`;
+    document.getElementById("selected-box-editor").style.display = "none";
+  } else {
+    list.innerHTML = editorBoxes.map((b, i) => `
+      <div class="list-row ${b.id === selectedBoxId ? "active" : ""}" onclick="selectEditorBox('${b.id}')">
+        <span><strong>#${i + 1}</strong> ${escapeHTML(b.label)} ${b.alwaysHide ? '(Always hidden)' : ''}</span>
+        <button class="secondary sm" onclick="event.stopPropagation();deleteEditorBox('${b.id}')">&#10005;</button>
+      </div>
+    `).join("");
+  }
+
+  linkSelect.innerHTML = `<option value="ALL">Blank out random subset of labels</option>` +
+    editorBoxes.map((b, i) => `<option value="${b.id}">Focus mask on #${i + 1}: ${escapeHTML(b.label)}</option>`).join("");
+
+  const sel = editorBoxes.find(b => b.id === selectedBoxId);
+  const editorPanel = document.getElementById("selected-box-editor");
+  if (sel) {
+    editorPanel.style.display = "block";
+    document.getElementById("box-label-input").value = sel.label;
+    document.getElementById("box-always-hide").checked = !!sel.alwaysHide;
+  } else {
+    editorPanel.style.display = "none";
+  }
+}
+
+function selectEditorBox(id) {
+  selectedBoxId = id;
+  renderEditorBoxes();
+}
+
+function updateSelectedBoxLabel() {
+  const sel = editorBoxes.find(b => b.id === selectedBoxId);
+  if (!sel) return;
+  sel.label = document.getElementById("box-label-input").value;
+  sel.alwaysHide = document.getElementById("box-always-hide").checked;
+  renderEditorBoxes();
+}
+
+function deleteEditorBox(id) {
+  editorBoxes = editorBoxes.filter(b => b.id !== id);
+  if (selectedBoxId === id) selectedBoxId = editorBoxes[0]?.id || null;
+  renderEditorBoxes();
+}
+
+function clearAllBoxes() {
+  editorBoxes = [];
+  selectedBoxId = null;
+  renderEditorBoxes();
+}
+
+function addCustomRelationQuestion() {
+  const type = document.getElementById("custom-q-type").value;
+  const prompt = document.getElementById("custom-q-prompt").value.trim();
+  const answer = document.getElementById("custom-q-answer").value.trim();
+  const linkedBoxId = document.getElementById("custom-q-linked-box").value;
+  if (!prompt || !answer) {
+    alert("Please enter both a question and a model answer.");
+    return;
+  }
+  editorCustomQuestions.push({ type, prompt, answer, linkedBoxId });
+  document.getElementById("custom-q-prompt").value = "";
+  document.getElementById("custom-q-answer").value = "";
+  renderCustomQuestionList();
+}
+
+function renderCustomQuestionList() {
+  const box = document.getElementById("custom-q-list");
+  box.innerHTML = editorCustomQuestions.map((q, idx) => `
+    <div style="background:#fff;border:1px solid #D4E6F1;padding:8px 10px;border-radius:5px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;">
+      <div><strong>[${escapeHTML(q.type)}]</strong> ${escapeHTML(q.prompt)}</div>
+      <button class="secondary sm" onclick="editorCustomQuestions.splice(${idx},1);renderCustomQuestionList()">&#10005;</button>
+    </div>
+  `).join("");
+}
+
+function saveDiagramAndStudy() {
+  if (!editorImageData) {
+    alert("Please upload an image first.");
+    return;
+  }
+  if (editorBoxes.length === 0 && editorCustomQuestions.length === 0) {
+    alert("Draw at least one occlusion box or add a relations/course question.");
+    return;
+  }
+  const title = document.getElementById("diagram-title").value.trim() || "Untitled Diagram";
+  const newDiagram = {
+    id: "diag-" + Date.now(),
+    title,
+    imageData: editorImageData,
+    boxes: [...editorBoxes],
+    customQuestions: [...editorCustomQuestions]
+  };
+  diagrams.unshift(newDiagram);
+  saveDiagramsToStorage();
+  startStudyingDiagram(newDiagram.id);
+  switchTab("study");
+}
+
+function startStudyingDiagram(diagramId) {
+  currentDiagram = diagrams.find(d => d.id === diagramId) || diagrams[0];
+  if (!currentDiagram) return;
+  buildStudyCardsForDiagram(currentDiagram);
+  currentCardIdx = 0;
+  renderStudyView();
+}
+
+function buildStudyCardsForDiagram(diag) {
+  studyCards = [];
+  const boxes = diag.boxes || [];
+
+  if (boxes.length > 0) {
+    const shuffled = [...boxes].sort(() => Math.random() - 0.5);
+    const hideCount = Math.max(1, Math.ceil(boxes.length * 0.55));
+    const hiddenSetA = new Set(boxes.filter(b => b.alwaysHide).map(b => b.id));
+    shuffled.forEach(b => {
+      if (hiddenSetA.size < hideCount) hiddenSetA.add(b.id);
+    });
+
+    studyCards.push({
+      type: "Selective Label Recall (Set A)",
+      prompt: `Identify the ${hiddenSetA.size} blanked-out structure(s) using the visible labels as landmarks.`,
+      hiddenIds: Array.from(hiddenSetA),
+      answer: boxes.filter(b => hiddenSetA.has(b.id)).map((b, i) => `${i + 1}. ${b.label}`).join("\n")
+    });
+
+    if (boxes.length >= 2) {
+      const hiddenSetB = new Set(boxes.filter(b => b.alwaysHide || !hiddenSetA.has(b.id)).map(b => b.id));
+      if (hiddenSetB.size > 0) {
+        studyCards.push({
+          type: "Selective Label Recall (Set B)",
+          prompt: `Identify the remaining ${hiddenSetB.size} blanked-out structure(s).`,
+          hiddenIds: Array.from(hiddenSetB),
+          answer: boxes.filter(b => hiddenSetB.has(b.id)).map((b, i) => `${i + 1}. ${b.label}`).join("\n")
+        });
+      }
+    }
+  }
+
+  (diag.customQuestions || []).forEach(cq => {
+    let hiddenIds = [];
+    if (cq.linkedBoxId && cq.linkedBoxId !== "ALL") {
+      hiddenIds = [cq.linkedBoxId];
+    } else if (boxes.length > 0) {
+      hiddenIds = boxes.filter((_, i) => i % 2 === 0).map(b => b.id);
+    }
+    studyCards.push({
+      type: cq.type,
+      prompt: cq.prompt,
+      hiddenIds,
+      answer: cq.answer
+    });
+  });
+
+  if (boxes.length > 1) {
+    studyCards.push({
+      type: "Full Diagram Recall",
+      prompt: "All labels are blanked out. Recall every structure and its anatomical relations.",
+      hiddenIds: boxes.map(b => b.id),
+      answer: boxes.map((b, i) => `${i + 1}. ${b.label}`).join("\n")
+    });
+  }
+}
+
+function generateNewOcclusionRound() {
+  if (!currentDiagram) return;
+  buildStudyCardsForDiagram(currentDiagram);
+  currentCardIdx = 0;
+  renderStudyView();
+}
+
+function renderStudyView() {
+  if (!currentDiagram && diagrams.length > 0) {
+    currentDiagram = diagrams[0];
+    buildStudyCardsForDiagram(currentDiagram);
+  }
+
+  if (!currentDiagram || studyCards.length === 0) {
+    document.getElementById("study-empty").style.display = "block";
+    document.getElementById("study-workspace").style.display = "none";
+    return;
+  }
+
+  document.getElementById("study-empty").style.display = "none";
+  document.getElementById("study-workspace").style.display = "block";
+
+  const card = studyCards[currentCardIdx];
+  document.getElementById("study-title").textContent = currentDiagram.title;
+  document.getElementById("study-card-counter").textContent = `Card ${currentCardIdx + 1} of ${studyCards.length}`;
+  document.getElementById("study-img").src = currentDiagram.imageData;
+  document.getElementById("study-q-type").textContent = card.type;
+  document.getElementById("study-q-prompt").textContent = card.prompt;
+  document.getElementById("study-recall-input").value = "";
+  document.getElementById("study-answer-box").classList.remove("visible");
+  document.getElementById("study-answer-text").textContent = card.answer;
+
+  const layer = document.getElementById("study-masks-layer");
+  let hiddenCounter = 0;
+  layer.innerHTML = (currentDiagram.boxes || []).map(b => {
+    const isHidden = card.hiddenIds.includes(b.id);
+    if (isHidden) {
+      hiddenCounter++;
+      return `
+        <div class="occ-box study-hidden"
+             style="left:${b.xPct}%;top:${b.yPct}%;width:${b.wPct}%;height:${b.hPct}%;"
+             onclick="toggleSingleMask(this)">
+          #${hiddenCounter}
+        </div>
+      `;
+    } else {
+      return `
+        <div class="occ-box study-context"
+             style="left:${b.xPct}%;top:${b.yPct}%;width:${b.wPct}%;height:${b.hPct}%;">
+        </div>
+      `;
+    }
+  }).join("");
+}
+
+function toggleSingleMask(el) {
+  el.classList.toggle("study-hidden");
+  el.classList.toggle("study-revealed");
+}
+
+function revealAllMasks() {
+  document.querySelectorAll("#study-masks-layer .study-hidden").forEach(el => {
+    el.classList.remove("study-hidden");
+    el.classList.add("study-revealed");
+  });
+}
+
+function revealStudyAnswer() {
+  revealAllMasks();
+  document.getElementById("study-answer-box").classList.add("visible");
+}
+
+function nextStudyCard() {
+  if (studyCards.length === 0) return;
+  currentCardIdx = (currentCardIdx + 1) % studyCards.length;
+  renderStudyView();
+}
+
+function renderLibrary() {
+  const list = document.getElementById("library-list");
+  if (diagrams.length === 0) {
+    list.innerHTML = `<p style="color:#5d6d7e;">No saved diagrams yet.</p>`;
+    return;
+  }
+  list.innerHTML = diagrams.map(d => `
+    <div style="display:flex;justify-content:space-between;align-items:center;background:#fff;border:2px solid #D4E6F1;border-radius:6px;padding:12px 16px;margin-bottom:10px;gap:12px;flex-wrap:wrap;">
+      <div>
+        <strong>${escapeHTML(d.title)}</strong>
+        <div style="font-size:13px;color:#5d6d7e;">
+          ${(d.boxes || []).length} masked labels &bull; ${(d.customQuestions || []).length} course/relations questions
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="sm" onclick="startStudyingDiagram('${d.id}');switchTab('study')">Study</button>
+        <button class="secondary sm" onclick="deleteDiagram('${d.id}')">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function deleteDiagram(id) {
+  diagrams = diagrams.filter(d => d.id !== id);
+  if (currentDiagram && currentDiagram.id === id) {
+    currentDiagram = diagrams[0] || null;
+  }
+  saveDiagramsToStorage();
+  renderLibrary();
+}
+
+function escapeHTML(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+loadDiagrams();
+startStudyingDiagram(diagrams[0].id);
+</script>
+</body>
+</html>
