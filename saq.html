@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anatomy Short Answer Questions</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    max-width: 1100px;
+    margin: 50px auto;
+    padding: 0 30px;
+    line-height: 1.5;
+    color: #2c3e50;
+    background-color: #FFFFFF;
+  }
+
+  /* Header matching compare.html, wordcount.html & anatomy.html */
+  header {
+    background: #B4E3F8;
+    padding: 30px 40px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    margin-bottom: 25px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+  }
+  header h1 {
+    margin: 0 0 6px 0;
+    font-size: 26px;
+  }
+  header p {
+    margin: 0;
+  }
+
+  /* Buttons matching site style */
+  button {
+    background-color: #F7B5DA;
+    color: #2c3e50;
+    border: none;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.2s;
+  }
+  button:hover {
+    background-color: #f39ac9;
+  }
+  button.secondary {
+    background-color: #e8eef3;
+    color: #2c3e50;
+  }
+  button.secondary:hover {
+    background-color: #d5e0e8;
+  }
+  button.active-tab {
+    background-color: #2980b9;
+    color: #ffffff;
+  }
+  button.sm {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+    align-items: center;
+  }
+
+  .box {
+    background: #f9fbfc;
+    border: 2px solid #D4E6F1;
+    border-radius: 8px;
+    padding: 22px;
+    margin-bottom: 20px;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    background: #ffffff;
+    border: 2px solid #D4E6F1;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 18px;
+  }
+  .filter-bar select {
+    width: auto;
+    min-width: 190px;
+    margin-bottom: 0;
+    padding: 7px 10px;
+  }
+
+  /* Inputs */
+  label {
+    display: block;
+    font-weight: bold;
+    font-size: 13px;
+    margin-bottom: 5px;
+  }
+  input[type="text"], input[type="password"], textarea, select {
+    width: 100%;
+    padding: 10px;
+    border: 2px solid #D4E6F1;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 14px;
+    margin-bottom: 12px;
+    box-sizing: border-box;
+    background: #fff;
+  }
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: #2980b9;
+  }
+
+  /* Tags */
+  .tag-region {
+    display: inline-block;
+    background: #B4E3F8;
+    color: #2c3e50;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+  }
+  .tag-topic {
+    display: inline-block;
+    background: #F7B5DA;
+    color: #2c3e50;
+    padding: 3px 9px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: bold;
+  }
+
+  /* Question & Answer */
+  .question-card {
+    background: #ffffff;
+    border: 2px solid #B4E3F8;
+    border-radius: 8px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .question-text {
+    font-size: 17px;
+    font-weight: bold;
+    margin: 8px 0 0 0;
+  }
+
+  .answer-box {
+    display: none;
+    background: #ffffff;
+    border-left: 4px solid #28a745;
+    border-top: 1px solid #D4E6F1;
+    border-right: 1px solid #D4E6F1;
+    border-bottom: 1px solid #D4E6F1;
+    padding: 16px;
+    border-radius: 6px;
+    margin-top: 16px;
+    white-space: pre-line;
+  }
+  .answer-box.visible {
+    display: block;
+  }
+
+  /* Gemini Tutor Panel at Bottom of Solution */
+  .gemini-box {
+    margin-top: 18px;
+    background: #f9fbfc;
+    border: 2px solid #D4E6F1;
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .gemini-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .chip {
+    background: #ffffff;
+    border: 1.5px solid #B4E3F8;
+    color: #2c3e50;
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .chip:hover {
+    background: #eef8fe;
+    border-color: #2980b9;
+  }
+  .chat-log {
+    max-height: 280px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .chat-msg {
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+    white-space: pre-line;
+  }
+  .chat-msg.user {
+    background: #eef8fe;
+    border: 1px solid #B4E3F8;
+    align-self: flex-end;
+    max-width: 85%;
+  }
+  .chat-msg.ai {
+    background: #ffffff;
+    border: 1px solid #D4E6F1;
+    align-self: flex-start;
+    max-width: 95%;
+  }
+  .api-drawer {
+    display: none;
+    background: #ffffff;
+    border: 1.5px solid #F7B5DA;
+    border-radius: 6px;
+    padding: 12px;
+    margin-bottom: 12px;
+  }
+  .api-drawer.open {
+    display: block;
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Anatomy Short Answer Questions</h1>
+      <p>Active recall SAQs tagged by body part with model answers and Gemini follow-up tutor.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="secondary" onclick="toggleApiDrawer()">Gemini API Key</button>
+      <button onclick="switchTab('add')">+ Add SAQ</button>
+    </div>
+  </header>
+
+  <!-- Optional API Key Drawer -->
+  <div id="api-drawer" class="api-drawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <strong>Gemini In-Page Chat Settings (Optional)</strong>
+      <button class="secondary sm" onclick="toggleApiDrawer()">&#10005;</button>
+    </div>
+    <p style="font-size:13px;color:#5d6d7e;margin:0 0 8px 0;">
+      Paste a free Google AI Studio API key to chat directly inside this page, or leave blank and use the <strong>Copy &amp; Open in Gemini</strong> button below any answer.
+    </p>
+    <div style="display:flex;gap:8px;">
+      <input type="password" id="gemini-api-key" placeholder="AIzaSy..." style="margin-bottom:0;">
+      <button onclick="saveApiKey()">Save Key</button>
+    </div>
+  </div>
+
+  <div class="top-bar">
+    <button id="tab-study" class="active-tab" onclick="switchTab('study')">Practice SAQs (<span id="queue-count">0</span>)</button>
+    <button id="tab-add" class="secondary" onclick="switchTab('add')">+ Add New SAQ</button>
+    <button id="tab-bank" class="secondary" onclick="switchTab('bank')">All SAQs (<span id="total-count">0</span>)</button>
+  </div>
+
+  <!-- PRACTICE VIEW -->
+  <div id="view-study" class="box">
+    <div class="filter-bar">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <label for="region-filter" style="margin:0;">Body Part:</label>
+        <select id="region-filter" onchange="applyFilter(true)">
+          <option value="ALL">All Body Parts</option>
+        </select>
+      </div>
+      <button class="secondary sm" onclick="shuffleQueue()">Shuffle</button>
+      <span id="card-counter" style="margin-left:auto;font-size:13px;font-weight:bold;color:#2980b9;">Question 0 of 0</span>
+    </div>
+
+    <div id="empty-state" style="display:none;text-align:center;padding:30px;">
+      <p>No SAQs match the selected body part filter.</p>
+      <button onclick="switchTab('add')">+ Add SAQ</button>
+    </div>
+
+    <div id="study-workspace">
+      <div class="question-card">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">
+          <div>
+            <span class="tag-region" id="q-region">Body Part</span>
+            <span class="tag-topic" id="q-subtag" style="display:none;">Sub-region</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="secondary sm" onclick="prevQuestion()">&larr; Prev</button>
+            <button class="sm" onclick="nextQuestion()">Next &rarr;</button>
+          </div>
+        </div>
+        <p class="question-text" id="q-prompt">Question prompt appears here.</p>
+      </div>
+
+      <label for="user-attempt">Your Short Answer (Active Recall)</label>
+      <textarea id="user-attempt" rows="5" placeholder="Write your structured answer here before revealing the model answer..."></textarea>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button onclick="revealModelAnswer()">Check Model Answer</button>
+        <button class="secondary" onclick="nextQuestion()">Skip / Next &rarr;</button>
+      </div>
+
+      <!-- MODEL ANSWER + GEMINI FOLLOW-UP -->
+      <div id="solution-section" class="answer-box">
+        <strong>Model Answer:</strong>
+        <div id="q-model-answer" style="margin-top:8px;"></div>
+
+        <!-- Gemini Integration at the Bottom of Solution -->
+        <div class="gemini-box">
+          <div class="gemini-header">
+            <strong>Ask Gemini about this question &amp; answer</strong>
+            <button class="secondary sm" onclick="copyAndOpenGemini()">Copy &amp; Open in Gemini Web &#8599;</button>
+          </div>
+
+          <div class="chip-row">
+            <button type="button" class="chip" onclick="sendQuickPrompt('Explain the anatomical relations and key clinical correlations for this structure.')">Clinical correlations &amp; relations</button>
+            <button type="button" class="chip" onclick="sendQuickPrompt('Give me a concise memory hook or schematic breakdown to remember this easily.')">Memory hook</button>
+            <button type="button" class="chip" onclick="sendQuickPrompt('Compare my written attempt against the model answer and tell me what I missed.')">Grade my written attempt</button>
+            <button type="button" class="chip" onclick="sendQuickPrompt('Quiz me with one harder follow-up SAQ on this exact anatomical structure.')">Follow-up question</button>
+          </div>
+
+          <div id="gemini-chat-log" class="chat-log"></div>
+
+          <div style="display:flex;gap:8px;">
+            <input type="text" id="gemini-input" placeholder="Ask a follow-up question (e.g., What happens if this nerve/artery is injured?)..." style="margin-bottom:0;" onkeydown="if(event.key==='Enter') askGemini()">
+            <button onclick="askGemini()">Ask</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD NEW SAQ VIEW -->
+  <div id="view-add" class="box" style="display:none;">
+    <h3 style="margin-top:0;">Add Anatomy Short Answer Question</h3>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <label for="new-region">Body Part / Region Tag</label>
+        <input type="text" id="new-region" list="body-part-list" placeholder="e.g., Head & Neck">
+      </div>
+      <div>
+        <label for="new-subtag">Specific Structure / Sub-tag (Optional)</label>
+        <input type="text" id="new-subtag" placeholder="e.g., Brachial Plexus, Femoral Triangle">
+      </div>
+    </div>
+
+    <datalist id="body-part-list">
+      <option value="Head & Neck">
+      <option value="Neuroanatomy">
+      <option value="Thorax">
+      <option value="Abdomen">
+      <option value="Pelvis & Perineum">
+      <option value="Upper Limb">
+      <option value="Lower Limb">
+      <option value="Back & Vertebral Column">
+    </datalist>
+
+    <label for="new-prompt">Short Answer Question</label>
+    <textarea id="new-prompt" rows="3" placeholder="e.g., State the boundaries and contents of the femoral triangle from lateral to medial."></textarea>
+
+    <label for="new-answer">Model Answer</label>
+    <textarea id="new-answer" rows="5" placeholder="Write a clear, structured model answer..."></textarea>
+
+    <button onclick="saveNewSAQ()">Save SAQ</button>
+  </div>
+
+  <!-- ALL SAQS BANK VIEW -->
+  <div id="view-bank" class="box" style="display:none;">
+    <div class="filter-bar">
+      <label for="bank-region-filter" style="margin:0;">Filter by Body Part:</label>
+      <select id="bank-region-filter" onchange="renderBankList()">
+        <option value="ALL">All Body Parts</option>
+      </select>
+    </div>
+    <div id="bank-list"></div>
+  </div>
+
+<script>
+const DEFAULT_SAQS = [
+  {
+    id: "saq-1",
+    region: "Head & Neck",
+    subtag: "Carotid Triangle",
+    prompt: "State the boundaries of the carotid triangle and list four major neurovascular structures contained within it.",
+    answer: "• Boundaries:\n  - Superior: Posterior belly of digastric muscle\n  - Anterior/Inferior: Superior belly of omohyoid muscle\n  - Posterior: Anterior border of sternocleidomastoid muscle\n\n• Contents:\n  1. Common carotid artery bifurcation (at C3/C4, upper border of thyroid cartilage) into internal and external carotid arteries\n  2. Internal jugular vein (lateral to the carotid arteries)\n  3. Vagus nerve (CN X, posterior between artery and vein inside the carotid sheath)\n  4. Hypoglossal nerve (CN XII) and ansa cervicalis"
+  },
+  {
+    id: "saq-2",
+    region: "Upper Limb",
+    subtag: "Axilla & Posterior Compartment",
+    prompt: "Identify the boundaries of the quadrangular space and name the nerve and artery that pass through it.",
+    answer: "• Boundaries:\n  - Superior: Teres minor (anteriorly: subscapularis)\n  - Inferior: Teres major\n  - Medial: Long head of triceps brachii\n  - Lateral: Surgical neck of the humerus\n\n• Structures passing through:\n  - Axillary nerve (C5, C6)\n  - Posterior circumflex humeral artery and vein"
+  },
+  {
+    id: "saq-3",
+    region: "Thorax",
+    subtag: "Diaphragm",
+    prompt: "List the three major openings of the diaphragm, their vertebral levels, and the primary structures passing through each.",
+    answer: "1. Caval opening (T8): Inferior vena cava and right phrenic nerve (passes through the central tendon).\n2. Oesophageal hiatus (T10): Oesophagus, anterior and posterior vagal trunks, and oesophageal branches of left gastric vessels (passes through right crus muscle fibres).\n3. Aortic hiatus (T12): Descending thoracic aorta, thoracic duct, and azygos vein (passes posterior to the median arcuate ligament)."
+  },
+  {
+    id: "saq-4",
+    region: "Abdomen",
+    subtag: "Inguinal Canal",
+    prompt: "State the four walls/boundaries of the inguinal canal and its contents in males and females.",
+    answer: "• Boundaries:\n  - Anterior wall: External oblique aponeurosis (reinforced laterally by internal oblique)\n  - Posterior wall: Transversalis fascia (reinforced medially by conjoint tendon)\n  - Roof: Arching fibres of internal oblique and transversus abdominis\n  - Floor: Inguinal ligament and lacunar ligament (medially)\n\n• Contents:\n  - Spermatic cord (males) or round ligament of the uterus (females)\n  - Ilioinguinal nerve (enters through posterior/lateral wall, exits superficial ring)\n  - Genital branch of genitofemoral nerve"
+  },
+  {
+    id: "saq-5",
+    region: "Lower Limb",
+    subtag: "Femoral Triangle",
+    prompt: "Give the boundaries of the femoral triangle and list its contents from lateral to medial.",
+    answer: "• Boundaries:\n  - Superior (base): Inguinal ligament\n  - Lateral: Medial border of sartorius\n  - Medial: Medial border of adductor longus\n  - Floor: Iliopsoas (laterally), pectineus and adductor longus (medially)\n  - Roof: Fascia lata, cribriform fascia, subcutaneous tissue, skin\n\n• Contents (Lateral to Medial — NAVEL):\n  1. Femoral Nerve (outside the femoral sheath)\n  2. Femoral Artery (within lateral compartment of femoral sheath)\n  3. Femoral Vein (within intermediate compartment of femoral sheath)\n  4. Femoral Canal containing deep inguinal lymph nodes (Cloquet's node) and lymphatics"
+  },
+  {
+    id: "saq-6",
+    region: "Neuroanatomy",
+    subtag: "Cavernous Sinus",
+    prompt: "Which cranial nerves run along the lateral wall of the cavernous sinus (from superior to inferior), and which structures pass directly through its lumen?",
+    answer: "• Lateral Wall (Superior to Inferior):\n  1. Oculomotor nerve (CN III)\n  2. Trochlear nerve (CN IV)\n  3. Ophthalmic nerve (CN V1)\n  4. Maxillary nerve (CN V2)\n\n• Through the Sinus Lumen:\n  - Internal carotid artery (cavernous segment) surrounded by sympathetic plexus\n  - Abducens nerve (CN VI), lying immediately inferolateral to the internal carotid artery"
+  },
+  {
+    id: "saq-7",
+    region: "Pelvis & Perineum",
+    subtag: "Greater Sciatic Foramen",
+    prompt: "Name the structures passing through the greater sciatic foramen superior and inferior to the piriformis muscle.",
+    answer: "• Superior to Piriformis:\n  - Superior gluteal nerve (L4, L5, S1)\n  - Superior gluteal artery and vein\n\n• Inferior to Piriformis:\n  - Sciatic nerve (L4–S3)\n  - Inferior gluteal nerve, artery, and vein\n  - Pudendal nerve (S2–S4) and internal pudendal artery/vein\n  - Posterior femoral cutaneous nerve\n  - Nerve to obturator internus and nerve to quadratus femoris"
+  },
+  {
+    id: "saq-8",
+    region: "Back & Vertebral Column",
+    subtag: "Suboccipital Triangle",
+    prompt: "State the muscular boundaries of the suboccipital triangle and its two key contents.",
+    answer: "• Muscular Boundaries:\n  - Superomedial: Rectus capitis posterior major\n  - Superolateral: Obliquus capitis superior\n  - Inferior: Obliquus capitis inferior\n  - Floor: Posterior atlanto-occipital membrane and posterior arch of C1 (atlas)\n\n• Contents:\n  1. Vertebral artery (V3 suboccipital segment)\n  2. Suboccipital nerve (dorsal ramus of C1)"
+  }
+];
+
+let saqs = [];
+let filteredQueue = [];
+let currentIndex = 0;
+let chatHistory = [];
+
+function init() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("anatomy_saqs_v1") || "null");
+    saqs = Array.isArray(saved) && saved.length > 0 ? saved : [...DEFAULT_SAQS];
+  } catch (e) {
+    saqs = [...DEFAULT_SAQS];
+  }
+
+  const savedKey = localStorage.getItem("gemini_api_key") || "";
+  document.getElementById("gemini-api-key").value = savedKey;
+
+  refreshFilters();
+  applyFilter(true);
+}
+
+function saveSAQs() {
+  localStorage.setItem("anatomy_saqs_v1", JSON.stringify(saqs));
+  refreshFilters();
+}
+
+function refreshFilters() {
+  document.getElementById("total-count").textContent = saqs.length;
+  const regions = Array.from(new Set(saqs.map(q => q.region.trim()).filter(Boolean))).sort();
+
+  const studySel = document.getElementById("region-filter");
+  const prevStudy = studySel.value;
+  studySel.innerHTML = `<option value="ALL">All Body Parts (${saqs.length})</option>` +
+    regions.map(r => {
+      const count = saqs.filter(q => q.region.trim() === r).length;
+      return `<option value="${escapeHTML(r)}">${escapeHTML(r)} (${count})</option>`;
+    }).join("");
+  if (regions.includes(prevStudy)) studySel.value = prevStudy;
+
+  const bankSel = document.getElementById("bank-region-filter");
+  const prevBank = bankSel.value;
+  bankSel.innerHTML = `<option value="ALL">All Body Parts (${saqs.length})</option>` +
+    regions.map(r => `<option value="${escapeHTML(r)}">${escapeHTML(r)}</option>`).join("");
+  if (regions.includes(prevBank)) bankSel.value = prevBank;
+}
+
+function switchTab(tab) {
+  ["study", "add", "bank"].forEach(t => {
+    document.getElementById("view-" + t).style.display = (t === tab) ? "block" : "none";
+    document.getElementById("tab-" + t).className = (t === tab) ? "active-tab" : "secondary";
+  });
+  if (tab === "bank") renderBankList();
+}
+
+function applyFilter(resetIdx = true) {
+  const region = document.getElementById("region-filter").value;
+  filteredQueue = region === "ALL"
+    ? [...saqs]
+    : saqs.filter(q => q.region.trim() === region);
+
+  document.getElementById("queue-count").textContent = filteredQueue.length;
+  if (resetIdx || currentIndex >= filteredQueue.length) {
+    currentIndex = 0;
+  }
+  renderQuestion();
+}
+
+function shuffleQueue() {
+  for (let i = filteredQueue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [filteredQueue[i], filteredQueue[j]] = [filteredQueue[j], filteredQueue[i]];
+  }
+  currentIndex = 0;
+  renderQuestion();
+}
+
+function renderQuestion() {
+  if (filteredQueue.length === 0) {
+    document.getElementById("empty-state").style.display = "block";
+    document.getElementById("study-workspace").style.display = "none";
+    document.getElementById("card-counter").textContent = "Question 0 of 0";
+    return;
+  }
+
+  document.getElementById("empty-state").style.display = "none";
+  document.getElementById("study-workspace").style.display = "block";
+
+  const q = filteredQueue[currentIndex];
+  document.getElementById("card-counter").textContent = `Question ${currentIndex + 1} of ${filteredQueue.length}`;
+  document.getElementById("q-region").textContent = q.region;
+
+  const subtagEl = document.getElementById("q-subtag");
+  if (q.subtag && q.subtag.trim()) {
+    subtagEl.textContent = q.subtag;
+    subtagEl.style.display = "inline-block";
+  } else {
+    subtagEl.style.display = "none";
+  }
+
+  document.getElementById("q-prompt").textContent = q.prompt;
+  document.getElementById("q-model-answer").textContent = q.answer;
+  document.getElementById("user-attempt").value = "";
+  document.getElementById("solution-section").classList.remove("visible");
+
+  // Reset Gemini chat for new card
+  chatHistory = [];
+  document.getElementById("gemini-chat-log").innerHTML = "";
+  document.getElementById("gemini-input").value = "";
+}
+
+function revealModelAnswer() {
+  document.getElementById("solution-section").classList.add("visible");
+}
+
+function nextQuestion() {
+  if (filteredQueue.length === 0) return;
+  currentIndex = (currentIndex + 1) % filteredQueue.length;
+  renderQuestion();
+}
+
+function prevQuestion() {
+  if (filteredQueue.length === 0) return;
+  currentIndex = (currentIndex - 1 + filteredQueue.length) % filteredQueue.length;
+  renderQuestion();
+}
+
+function saveNewSAQ() {
+  const region = document.getElementById("new-region").value.trim() || "General Anatomy";
+  const subtag = document.getElementById("new-subtag").value.trim();
+  const prompt = document.getElementById("new-prompt").value.trim();
+  const answer = document.getElementById("new-answer").value.trim();
+
+  if (!prompt || !answer) {
+    alert("Please enter both a question and a model answer.");
+    return;
+  }
+
+  saqs.unshift({
+    id: "saq-" + Date.now(),
+    region,
+    subtag,
+    prompt,
+    answer
+  });
+
+  saveSAQs();
+  document.getElementById("new-subtag").value = "";
+  document.getElementById("new-prompt").value = "";
+  document.getElementById("new-answer").value = "";
+
+  document.getElementById("region-filter").value = "ALL";
+  applyFilter(true);
+  switchTab("study");
+}
+
+function renderBankList() {
+  const filter = document.getElementById("bank-region-filter").value;
+  const list = filter === "ALL" ? saqs : saqs.filter(q => q.region.trim() === filter);
+  const container = document.getElementById("bank-list");
+
+  if (list.length === 0) {
+    container.innerHTML = `<p style="color:#5d6d7e;">No SAQs found for this body part.</p>`;
+    return;
+  }
+
+  container.innerHTML = list.map(q => `
+    <div style="background:#fff;border:2px solid #D4E6F1;border-radius:6px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+      <div>
+        <div style="margin-bottom:6px;">
+          <span class="tag-region">${escapeHTML(q.region)}</span>
+          ${q.subtag ? `<span class="tag-topic">${escapeHTML(q.subtag)}</span>` : ""}
+        </div>
+        <strong>${escapeHTML(q.prompt)}</strong>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0;">
+        <button class="sm" onclick="jumpToQuestion('${q.id}')">Practice</button>
+        <button class="secondary sm" onclick="deleteSAQ('${q.id}')">Delete</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function jumpToQuestion(id) {
+  document.getElementById("region-filter").value = "ALL";
+  applyFilter(false);
+  const idx = filteredQueue.findIndex(q => q.id === id);
+  if (idx >= 0) {
+    currentIndex = idx;
+    renderQuestion();
+  }
+  switchTab("study");
+}
+
+function deleteSAQ(id) {
+  saqs = saqs.filter(q => q.id !== id);
+  saveSAQs();
+  applyFilter(false);
+  renderBankList();
+}
+
+// Gemini Integration
+function toggleApiDrawer() {
+  document.getElementById("api-drawer").classList.toggle("open");
+}
+
+function saveApiKey() {
+  const key = document.getElementById("gemini-api-key").value.trim();
+  localStorage.setItem("gemini_api_key", key);
+  toggleApiDrawer();
+}
+
+function buildContextPrompt(userFollowUp) {
+  const q = filteredQueue[currentIndex];
+  const attempt = document.getElementById("user-attempt").value.trim();
+  return [
+    `I am studying human anatomy (${q.region}${q.subtag ? " - " + q.subtag : ""}).`,
+    `Short Answer Question: ${q.prompt}`,
+    attempt ? `My Written Attempt: ${attempt}` : "",
+    `Model Answer: ${q.answer}`,
+    `Follow-up Request: ${userFollowUp}`
+  ].filter(Boolean).join("\n\n");
+}
+
+function appendChatBubble(role, text) {
+  const log = document.getElementById("gemini-chat-log");
+  const div = document.createElement("div");
+  div.className = "chat-msg " + role;
+  div.textContent = text;
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  return div;
+}
+
+function sendQuickPrompt(text) {
+  document.getElementById("gemini-input").value = text;
+  askGemini();
+}
+
+function copyAndOpenGemini() {
+  const userQ = document.getElementById("gemini-input").value.trim() ||
+    "Explain the key anatomical relations, clinical correlations, and any high-yield exam pitfalls for this question.";
+  const fullPrompt = buildContextPrompt(userQ);
+  navigator.clipboard.writeText(fullPrompt).then(() => {
+    window.open("https://gemini.google.com/app", "_blank");
+  }).catch(() => {
+    window.open("https://gemini.google.com/app", "_blank");
+  });
+}
+
+async function askGemini() {
+  const inputEl = document.getElementById("gemini-input");
+  const userText = inputEl.value.trim();
+  if (!userText) return;
+
+  const apiKey = (localStorage.getItem("gemini_api_key") || "").trim();
+  if (!apiKey) {
+    appendChatBubble("user", userText);
+    appendChatBubble("ai", "No Gemini API key saved yet. Click 'Gemini API Key' in the header to add a free Google AI Studio key for direct replies, or click 'Copy & Open in Gemini Web' above to paste this question directly into Gemini.");
+    inputEl.value = "";
+    return;
+  }
+
+  appendChatBubble("user", userText);
+  inputEl.value = "";
+  const loadingBubble = appendChatBubble("ai", "Thinking...");
+
+  const contextualPrompt = chatHistory.length === 0
+    ? buildContextPrompt(userText)
+    : userText;
+
+  chatHistory.push({ role: "user", parts: [{ text: contextualPrompt }] });
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: "You are a concise, clear anatomy tutor helping a medical student review short answer questions. Focus on anatomical relations, neurovascular courses, foramina, and clinical correlations." }]
+        },
+        contents: chatHistory
+      })
+    });
+
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error?.message || "API request failed");
+    }
+
+    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || "No response received.";
+    loadingBubble.textContent = reply;
+    chatHistory.push({ role: "model", parts: [{ text: reply }] });
+  } catch (err) {
+    loadingBubble.textContent = "Error: " + err.message;
+    chatHistory.pop();
+  }
+}
+
+function escapeHTML(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+init();
+</script>
+</body>
+</html>
